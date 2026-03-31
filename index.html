@@ -1,0 +1,2805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BarberDesk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset y base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --rosa:       #2C3E6B;
+      --rosa-light: #D6DCF0;
+      --negro:      #1A1A1A;
+      --blanco:     #FFFFFF;
+      --gris:       #F5F5F5;
+      --gris-medio: #E0E0E0;
+      --texto-suave:#888888;
+      --nav-height: 64px;
+      --sidebar-w:  220px;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--gris);
+      color: var(--negro);
+      min-height: 100vh;
+    }
+
+    /* ── Pantallas ── */
+    .screen {
+      display: none;
+      padding: 24px 16px;
+      padding-bottom: calc(var(--nav-height) + 16px);
+      min-height: 100vh;
+    }
+    .screen.active { display: block; }
+
+    .screen-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--negro);
+      margin-bottom: 20px;
+    }
+    .screen-title span {
+      color: var(--rosa);
+    }
+
+    /* ── Placeholder de contenido ── */
+    .placeholder {
+      background: var(--blanco);
+      border-radius: 16px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+    .placeholder .icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+    .placeholder p {
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: var(--negro);
+    }
+    .placeholder small {
+      font-size: 12px;
+    }
+
+    /* ══════════════════════════════════
+       DASHBOARD
+    ══════════════════════════════════ */
+    .dash-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .dash-fecha {
+      font-size: 13px;
+      color: var(--texto-suave);
+      font-weight: 400;
+    }
+    .btn-recargar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--blanco);
+      border: 1px solid var(--gris-medio);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--texto-suave);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-recargar:hover { border-color: var(--rosa); color: var(--rosa); }
+
+    .dash-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .dash-card {
+      background: var(--blanco);
+      border-radius: 16px;
+      padding: 18px 16px;
+    }
+    .dash-card-rosa {
+      background: var(--rosa);
+    }
+    .dash-card-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--texto-suave);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .dash-card-rosa .dash-card-label { color: rgba(255,255,255,0.8); }
+    .dash-card-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--negro);
+    }
+    .dash-card-rosa .dash-card-value { color: var(--blanco); }
+
+    .dash-section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .dash-loading {
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 13px;
+      padding: 32px;
+      background: var(--blanco);
+      border-radius: 16px;
+    }
+
+    .dash-empty {
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 14px;
+      padding: 40px 24px;
+      background: var(--blanco);
+      border-radius: 16px;
+    }
+
+    /* Tarjeta de cita en dashboard */
+    .cita-card {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-left: 4px solid var(--gris-medio);
+    }
+    .cita-card.estatus-pendiente   { border-left-color: #AAAAAA; }
+    .cita-card.estatus-confirmada  { border-left-color: #4A90D9; }
+    .cita-card.estatus-en-proceso  { border-left-color: #F5A623; }
+    .cita-card.estatus-lista       { border-left-color: #4CAF50; }
+    .cita-card.estatus-cancelada   { border-left-color: #E53935; opacity: 0.6; }
+
+    .cita-hora {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--negro);
+      min-width: 48px;
+      text-align: center;
+    }
+    .cita-info { flex: 1; }
+    .cita-clienta {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 2px;
+    }
+    .cita-detalle {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+    .cita-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .badge-pendiente  { background: #F0F0F0; color: #888; }
+    .badge-confirmada { background: #E3F0FB; color: #4A90D9; }
+    .badge-en-proceso { background: #FEF3E2; color: #F5A623; }
+    .badge-lista      { background: #E8F5E9; color: #4CAF50; }
+    .badge-cancelada  { background: #FFEBEE; color: #E53935; }
+
+    @media (min-width: 768px) {
+      .dash-cards { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* ══════════════════════════════════
+       AGENDA
+    ══════════════════════════════════ */
+    .agenda-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .btn-nueva-cita {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--rosa);
+      color: var(--blanco);
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-nueva-cita:hover { opacity: 0.85; }
+
+    .semana-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 20px;
+    }
+    .semana-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--negro);
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    .semana-btn:hover { background: var(--gris); }
+    .semana-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+    }
+
+    .dia-bloque { margin-bottom: 20px; }
+
+    .dia-titulo {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--texto-suave);
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+    .dia-titulo.es-hoy { color: var(--rosa); }
+
+    .agenda-cita-card {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--gris-medio);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .agenda-cita-card.estatus-pendiente   { border-left-color: #AAAAAA; }
+    .agenda-cita-card.estatus-confirmada  { border-left-color: #4A90D9; }
+    .agenda-cita-card.estatus-en-proceso  { border-left-color: #F5A623; }
+    .agenda-cita-card.estatus-lista       { border-left-color: #4CAF50; }
+    .agenda-cita-card.estatus-cancelada   { border-left-color: #E53935; opacity: 0.55; }
+
+    .agenda-cita-hora {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--negro);
+      min-width: 52px;
+      text-align: center;
+    }
+    .agenda-cita-info { flex: 1; }
+    .agenda-cita-clienta {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 2px;
+    }
+    .agenda-cita-detalle {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+
+    .agenda-cita-acciones {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .estatus-select {
+      font-family: 'Poppins', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      border: none;
+      border-radius: 20px;
+      padding: 4px 10px;
+      cursor: pointer;
+      appearance: none;
+      text-align: center;
+    }
+    .estatus-select.badge-pendiente  { background: #F0F0F0; color: #888; }
+    .estatus-select.badge-confirmada { background: #E3F0FB; color: #4A90D9; }
+    .estatus-select.badge-en-proceso { background: #FEF3E2; color: #F5A623; }
+    .estatus-select.badge-lista      { background: #E8F5E9; color: #4CAF50; }
+    .estatus-select.badge-cancelada  { background: #FFEBEE; color: #E53935; }
+
+    .dia-sin-citas {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 12px;
+    }
+
+    /* ══════════════════════════════════
+       MODAL NUEVA CITA
+    ══════════════════════════════════ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 200;
+    }
+    .modal-overlay.visible { display: block; }
+
+    .modal-cita {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--blanco);
+      border-radius: 24px 24px 0 0;
+      z-index: 201;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding-bottom: 24px;
+    }
+    .modal-cita.visible { display: flex; flex-direction: column; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 0;
+      position: sticky;
+      top: 0;
+      background: var(--blanco);
+      z-index: 1;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--gris-medio);
+    }
+    .modal-titulo {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-cerrar {
+      background: var(--gris);
+      border: none;
+      border-radius: 50%;
+      width: 32px; height: 32px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--negro);
+    }
+
+    .modal-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 12px; font-weight: 600; color: var(--negro); text-transform: uppercase; letter-spacing: 0.4px; }
+    .form-input {
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 12px;
+      outline: none;
+      color: var(--negro);
+      background: var(--blanco);
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    .form-input:focus { border-color: var(--rosa); }
+    .form-textarea { resize: none; height: 80px; }
+
+    /* Sugerencias de búsqueda */
+    .sugerencias-lista {
+      background: var(--blanco);
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none;
+    }
+    .sugerencias-lista.visible { display: block; }
+    .sugerencia-item {
+      padding: 12px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--gris);
+      transition: background 0.15s;
+    }
+    .sugerencia-item:last-child { border-bottom: none; }
+    .sugerencia-item:hover { background: var(--rosa-light); }
+    .sugerencia-nueva {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--rosa);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sugerencia-nueva:hover { background: var(--rosa-light); }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      padding: 0 20px;
+      margin-top: 4px;
+    }
+    .btn-cancelar {
+      flex: 1;
+      padding: 14px;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 14px;
+      background: transparent;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      cursor: pointer;
+    }
+    .btn-guardar {
+      flex: 2;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--rosa);
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--blanco);
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn-guardar:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @media (min-width: 768px) {
+      .modal-overlay.visible { display: block; }
+      .modal-cita {
+        top: 50%; left: 50%;
+        bottom: auto; right: auto;
+        transform: translate(-50%, -50%);
+        width: 480px;
+        border-radius: 20px;
+        max-height: 85vh;
+      }
+    }
+
+    /* ══════════════════════════════════
+       CLIENTAS
+    ══════════════════════════════════ */
+    .clientes-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .buscador-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .buscador-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--texto-suave);
+    }
+    .buscador-input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      outline: none;
+      background: var(--blanco);
+      transition: border-color 0.2s;
+    }
+    .buscador-input:focus { border-color: var(--rosa); }
+
+    .clienta-item {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+    .clienta-item:hover { box-shadow: 0 2px 12px rgba(255,107,157,0.15); }
+
+    .clienta-avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--rosa-light);
+      color: var(--rosa);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .clienta-item-info { flex: 1; }
+    .clienta-item-nombre {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 2px;
+    }
+    .clienta-item-detalle {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+    .clienta-item-flecha {
+      color: var(--gris-medio);
+    }
+
+    /* Perfil */
+    .perfil-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .btn-back {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--rosa);
+      cursor: pointer;
+      padding: 0;
+    }
+    .perfil-card {
+      background: var(--blanco);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 12px;
+    }
+    .perfil-nombre {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--negro);
+      margin-bottom: 14px;
+    }
+    .perfil-dato {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin-bottom: 8px;
+    }
+    .perfil-dato strong { color: var(--negro); }
+    .perfil-notas {
+      background: var(--gris);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin-top: 10px;
+    }
+
+    .historial-item {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--rosa-light);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .historial-fecha {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      min-width: 60px;
+      text-align: center;
+    }
+    .historial-info { flex: 1; }
+    .historial-servicio {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 2px;
+    }
+    .historial-detalle { font-size: 12px; color: var(--texto-suave); }
+    .historial-precio {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--rosa);
+    }
+
+    /* ══════════════════════════════════
+       SERVICIOS Y COMISIONES
+    ══════════════════════════════════ */
+    .mes-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 20px;
+    }
+
+    /* Tarjeta de comisión por barbero */
+    .comision-card {
+      background: var(--blanco);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .comision-avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--rosa-light);
+      color: var(--rosa);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .comision-info { flex: 1; }
+    .comision-nombre {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 4px;
+    }
+    .comision-barra-wrap {
+      background: var(--gris);
+      border-radius: 10px;
+      height: 6px;
+      width: 100%;
+    }
+    .comision-barra {
+      background: var(--rosa);
+      border-radius: 10px;
+      height: 6px;
+      transition: width 0.4s;
+    }
+    .comision-numeros {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .comision-total {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--negro);
+    }
+    .comision-pago {
+      font-size: 12px;
+      color: var(--rosa);
+      font-weight: 600;
+    }
+    .comision-citas {
+      font-size: 11px;
+      color: var(--texto-suave);
+    }
+
+    /* Catálogo de servicios */
+    .categoria-titulo {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--texto-suave);
+      margin: 16px 0 8px 4px;
+    }
+    .servicio-item {
+      background: var(--blanco);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .servicio-nombre {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--negro);
+      margin-bottom: 2px;
+    }
+    .servicio-duracion {
+      font-size: 11px;
+      color: var(--texto-suave);
+    }
+    .servicio-precio {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--rosa);
+      white-space: nowrap;
+    }
+
+    /* ══════════════════════════════════
+       NAVEGACIÓN MÓVIL (bottom nav)
+    ══════════════════════════════════ */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--nav-height);
+      background: var(--blanco);
+      border-top: 1px solid var(--gris-medio);
+      display: flex;
+      z-index: 100;
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--texto-suave);
+      font-family: 'Poppins', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      transition: color 0.2s;
+      padding: 8px 0;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-item.active {
+      color: var(--rosa);
+    }
+
+    .nav-item.active svg {
+      stroke: var(--rosa);
+    }
+
+    /* ══════════════════════════════════
+       ADMIN — LOGIN
+    ══════════════════════════════════ */
+    .login-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      padding: 24px;
+    }
+    .login-card {
+      background: var(--blanco);
+      border-radius: 20px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    }
+    .login-logo {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .login-logo span { color: var(--rosa); }
+    .login-subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: var(--texto-suave);
+      margin-bottom: 28px;
+    }
+    .login-error {
+      background: #FFEBEE;
+      color: #E53935;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .login-error.visible { display: block; }
+    .btn-login {
+      width: 100%;
+      padding: 14px;
+      background: var(--rosa);
+      color: var(--blanco);
+      border: none;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s;
+    }
+    .btn-login:hover { opacity: 0.85; }
+
+    /* ══════════════════════════════════
+       ADMIN — PANEL INTERIOR
+    ══════════════════════════════════ */
+    .admin-nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .admin-tab {
+      flex-shrink: 0;
+      padding: 8px 18px;
+      border-radius: 20px;
+      border: 1.5px solid var(--gris-medio);
+      background: var(--blanco);
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--texto-suave);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .admin-tab.active {
+      background: var(--rosa);
+      border-color: var(--rosa);
+      color: var(--blanco);
+      font-weight: 600;
+    }
+    .admin-seccion { display: none; }
+    .admin-seccion.active { display: block; }
+
+    .admin-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .admin-header-row h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .btn-admin-nuevo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--rosa);
+      color: var(--blanco);
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Filas editables */
+    .admin-item {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .admin-item-info { flex: 1; }
+    .admin-item-nombre {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--negro);
+    }
+    .admin-item-detalle {
+      font-size: 12px;
+      color: var(--texto-suave);
+    }
+    .admin-item-acciones {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-editar {
+      background: var(--gris);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--negro);
+    }
+    .btn-toggle-activo {
+      background: none;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--texto-suave);
+    }
+    .btn-toggle-activo.activo {
+      border-color: #4CAF50;
+      color: #4CAF50;
+    }
+
+    /* Mini modal de edición */
+    .admin-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 300;
+    }
+    .admin-modal-overlay.visible { display: block; }
+    .admin-modal {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--blanco);
+      border-radius: 24px 24px 0 0;
+      z-index: 301;
+      padding: 24px 20px 32px;
+    }
+    .admin-modal.visible { display: block; }
+    .admin-modal h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+    .admin-modal-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn-cerrar-sesion {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 1.5px solid var(--gris-medio);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--texto-suave);
+      cursor: pointer;
+      margin-top: 24px;
+      width: 100%;
+      justify-content: center;
+    }
+    .btn-cerrar-sesion:hover { border-color: #E53935; color: #E53935; }
+
+    @media (min-width: 768px) {
+      .admin-modal {
+        top: 50%; left: 50%;
+        bottom: auto; right: auto;
+        transform: translate(-50%, -50%);
+        width: 440px;
+        border-radius: 20px;
+      }
+    }
+
+    /* Ocultar sidebar en móvil */
+    .sidebar { display: none; }
+
+    /* ══════════════════════════════════
+       SIDEBAR DESKTOP (≥ 768px)
+    ══════════════════════════════════ */
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+
+      body { display: flex; }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: var(--sidebar-w);
+        min-height: 100vh;
+        background: var(--blanco);
+        border-right: 1px solid var(--gris-medio);
+        position: fixed;
+        top: 0; left: 0; bottom: 0;
+        z-index: 100;
+      }
+
+      .sidebar-logo {
+        padding: 28px 24px 20px;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--negro);
+        border-bottom: 1px solid var(--gris-medio);
+      }
+      .sidebar-logo span { color: var(--rosa); }
+
+      .sidebar-menu {
+        display: flex;
+        flex-direction: column;
+        padding: 16px 12px;
+        gap: 4px;
+      }
+
+      .sidebar-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        color: var(--texto-suave);
+        font-family: 'Poppins', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: left;
+        transition: background 0.2s, color 0.2s;
+      }
+
+      .sidebar-item svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+
+      .sidebar-item:hover {
+        background: var(--gris);
+        color: var(--negro);
+      }
+
+      .sidebar-item.active {
+        background: var(--rosa-light);
+        color: var(--rosa);
+        font-weight: 600;
+      }
+
+      .main-content {
+        margin-left: var(--sidebar-w);
+        flex: 1;
+      }
+
+      .screen {
+        padding: 32px;
+        padding-bottom: 32px;
+        max-width: 960px;
+      }
+
+      .screen-title { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ SIDEBAR (solo desktop) ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Barber<span>Desk</span></div>
+    <nav class="sidebar-menu">
+      <button class="sidebar-item active" onclick="navigate('dashboard')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="sidebar-item" onclick="navigate('agenda')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Agenda
+      </button>
+      <button class="sidebar-item" onclick="navigate('clientes')">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Clientes
+      </button>
+      <button class="sidebar-item" onclick="navigate('servicios')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Servicios
+      </button>
+      <button class="sidebar-item" onclick="navigate('admin')">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Administración
+      </button>
+    </nav>
+  </aside>
+
+  <!-- ══ CONTENIDO PRINCIPAL ══ -->
+  <div class="main-content">
+
+    <!-- Pantalla 1: Dashboard -->
+    <section id="screen-dashboard" class="screen active">
+
+      <div class="dash-header">
+        <div>
+          <h1 class="screen-title" style="margin-bottom:4px">Dashboard</h1>
+          <p id="dash-fecha" class="dash-fecha"></p>
+        </div>
+        <button class="btn-recargar" onclick="cargarDashboard()">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Actualizar
+        </button>
+      </div>
+
+      <!-- Tarjetas de resumen -->
+      <div class="dash-cards">
+        <div class="dash-card">
+          <div class="dash-card-label">Ingresos del día</div>
+          <div class="dash-card-value" id="dash-ingresos">—</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-label">Citas hoy</div>
+          <div class="dash-card-value" id="dash-total-citas">—</div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-label">Pendientes</div>
+          <div class="dash-card-value" id="dash-pendientes">—</div>
+        </div>
+        <div class="dash-card dash-card-rosa">
+          <div class="dash-card-label">Más ocupada</div>
+          <div class="dash-card-value" id="dash-barbero">—</div>
+        </div>
+      </div>
+
+      <!-- Lista de citas del día -->
+      <div class="dash-section-title">Citas de hoy</div>
+      <div id="dash-lista-citas">
+        <div class="dash-loading">Cargando citas...</div>
+      </div>
+
+    </section>
+
+    <!-- Pantalla 2: Agenda -->
+    <section id="screen-agenda" class="screen">
+
+      <div class="agenda-header">
+        <h1 class="screen-title" style="margin-bottom:0">Agenda</h1>
+        <button class="btn-nueva-cita" onclick="abrirModalCita()">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva cita
+        </button>
+      </div>
+
+      <!-- Navegación semanal -->
+      <div class="semana-nav">
+        <button class="semana-btn" onclick="cambiarSemana(-1)">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span id="agenda-rango-semana" class="semana-label">—</span>
+        <button class="semana-btn" onclick="cambiarSemana(1)">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Lista de días con citas -->
+      <div id="agenda-contenido">
+        <div class="dash-loading">Cargando agenda...</div>
+      </div>
+
+    </section>
+
+    <!-- Pantalla 3: Clientes -->
+    <section id="screen-clientes" class="screen">
+
+      <!-- Vista: Lista -->
+      <div id="vista-lista-clientes">
+        <div class="clientes-header">
+          <h1 class="screen-title" style="margin-bottom:0">Clientes</h1>
+        </div>
+        <div class="buscador-wrap">
+          <svg class="buscador-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="input-buscar-lista" class="buscador-input"
+            placeholder="Buscar clienta..." oninput="filtrarListaClientes(this.value)" />
+        </div>
+        <div id="lista-clientes-contenido">
+          <div class="dash-loading">Cargando clientes...</div>
+        </div>
+      </div>
+
+      <!-- Vista: Perfil -->
+      <div id="vista-perfil-clienta" style="display:none">
+        <div class="perfil-header">
+          <button class="btn-back" onclick="volverALista()">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Clientes
+          </button>
+          <button class="btn-nueva-cita" onclick="abrirModalCitaConClienta()">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva cita
+          </button>
+        </div>
+        <div id="perfil-datos"></div>
+        <div class="dash-section-title" style="margin-top:24px">Historial de visitas</div>
+        <div id="perfil-historial"></div>
+      </div>
+
+    </section>
+
+    <!-- Pantalla 4: Servicios -->
+    <section id="screen-servicios" class="screen">
+
+      <h1 class="screen-title" style="margin-bottom:20px">Servicios y <span>Comisiones</span></h1>
+
+      <!-- Selector de mes -->
+      <div class="mes-nav">
+        <button class="semana-btn" onclick="cambiarMes(-1)">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span id="servicios-mes-label" class="semana-label">—</span>
+        <button class="semana-btn" onclick="cambiarMes(1)">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Comisiones del mes -->
+      <div class="dash-section-title">Comisiones del mes</div>
+      <div id="servicios-comisiones">
+        <div class="dash-loading">Cargando...</div>
+      </div>
+
+      <!-- Catálogo de servicios -->
+      <div class="dash-section-title" style="margin-top:28px">Catálogo de servicios</div>
+      <div id="servicios-catalogo">
+        <div class="dash-loading">Cargando...</div>
+      </div>
+
+    </section>
+
+    <!-- Pantalla 5: Administración -->
+    <section id="screen-admin" class="screen">
+
+      <!-- Vista: Login -->
+      <div id="admin-login">
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="login-logo">Barber<span>Desk</span></div>
+            <div class="login-subtitle">Panel de administración</div>
+            <div id="login-error" class="login-error">Usuario o contraseña incorrectos</div>
+            <div class="form-group">
+              <label class="form-label">Usuario</label>
+              <input type="text" id="login-usuario" class="form-input" placeholder="admin" autocomplete="off" />
+            </div>
+            <div class="form-group" style="margin-top:12px">
+              <label class="form-label">Contraseña</label>
+              <input type="password" id="login-password" class="form-input" placeholder="••••••••"
+                onkeydown="if(event.key==='Enter') intentarLogin()" />
+            </div>
+            <button class="btn-login" onclick="intentarLogin()">Entrar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vista: Panel admin -->
+      <div id="admin-panel" style="display:none">
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px">
+          <h1 class="screen-title" style="margin-bottom:0">Administración</h1>
+        </div>
+
+        <!-- Tabs de navegación interna -->
+        <div class="admin-nav">
+          <button class="admin-tab active" onclick="cambiarAdminTab('barberos')">Barberos</button>
+          <button class="admin-tab" onclick="cambiarAdminTab('cat-servicios')">Servicios</button>
+          <button class="admin-tab" onclick="cambiarAdminTab('reporte')">Reporte del mes</button>
+          <button class="admin-tab" onclick="cambiarAdminTab('configuracion')">Configuración</button>
+        </div>
+
+        <!-- Sección: Barberos -->
+        <div id="admin-sec-barberos" class="admin-seccion active">
+          <div class="admin-header-row">
+            <h2>Barberos</h2>
+            <button class="btn-admin-nuevo" onclick="abrirModalBarbero(null)">
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nueva
+            </button>
+          </div>
+          <div id="admin-lista-barberos"><div class="dash-loading">Cargando...</div></div>
+        </div>
+
+        <!-- Sección: Servicios -->
+        <div id="admin-sec-cat-servicios" class="admin-seccion">
+          <div class="admin-header-row">
+            <h2>Servicios</h2>
+            <button class="btn-admin-nuevo" onclick="abrirModalServicio(null)">
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nuevo
+            </button>
+          </div>
+          <div id="admin-lista-servicios"><div class="dash-loading">Cargando...</div></div>
+        </div>
+
+        <!-- Sección: Reporte -->
+        <div id="admin-sec-reporte" class="admin-seccion">
+          <div class="mes-nav" style="margin-bottom:20px">
+            <button class="semana-btn" onclick="cambiarMesReporte(-1)">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span id="reporte-mes-label" class="semana-label">—</span>
+            <button class="semana-btn" onclick="cambiarMesReporte(1)">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div id="admin-reporte-contenido"><div class="dash-loading">Cargando...</div></div>
+        </div>
+
+        <!-- Sección: Configuración -->
+        <div id="admin-sec-configuracion" class="admin-seccion">
+          <div class="admin-header-row">
+            <h2>Configuración del negocio</h2>
+          </div>
+          <div id="admin-lista-config"><div class="dash-loading">Cargando...</div></div>
+        </div>
+
+        <button class="btn-cerrar-sesion" onclick="cerrarSesion()">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Cerrar sesión
+        </button>
+      </div>
+    </section>
+
+  </div><!-- /main-content -->
+
+  <!-- ══ MODAL EDITAR EMPLEADA ══ -->
+  <div id="emp-modal-overlay" class="admin-modal-overlay" onclick="cerrarModalBarbero()"></div>
+  <div id="emp-modal" class="admin-modal">
+    <h3 id="emp-modal-titulo">Nueva barbero</h3>
+    <input type="hidden" id="emp-record-id" />
+    <div class="form-group">
+      <label class="form-label">Nombre *</label>
+      <input type="text" id="emp-nombre" class="form-input" placeholder="Nombre completo" />
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Teléfono</label>
+      <input type="text" id="emp-telefono" class="form-input" placeholder="555-0000" />
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">% Comisión</label>
+      <input type="number" id="emp-comision" class="form-input" placeholder="40" min="0" max="100" />
+    </div>
+    <div class="admin-modal-btns">
+      <button class="btn-cancelar" onclick="cerrarModalBarbero()">Cancelar</button>
+      <button class="btn-guardar" onclick="guardarBarbero()">Guardar</button>
+    </div>
+  </div>
+
+  <!-- ══ MODAL EDITAR SERVICIO ══ -->
+  <div id="serv-modal-overlay" class="admin-modal-overlay" onclick="cerrarModalServicio()"></div>
+  <div id="serv-modal" class="admin-modal">
+    <h3 id="serv-modal-titulo">Nuevo servicio</h3>
+    <input type="hidden" id="serv-record-id" />
+    <div class="form-group">
+      <label class="form-label">Nombre *</label>
+      <input type="text" id="serv-nombre" class="form-input" placeholder="Nombre del servicio" />
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Precio *</label>
+      <input type="number" id="serv-precio" class="form-input" placeholder="0" />
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Duración (minutos)</label>
+      <input type="number" id="serv-duracion" class="form-input" placeholder="60" />
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Categoría</label>
+      <select id="serv-categoria" class="form-input">
+        <option>Cortes</option>
+        <option>Pies</option>
+        <option>Diseño</option>
+        <option>Cejas</option>
+        <option>Extra</option>
+      </select>
+    </div>
+    <div class="admin-modal-btns">
+      <button class="btn-cancelar" onclick="cerrarModalServicio()">Cancelar</button>
+      <button class="btn-guardar" onclick="guardarServicio()">Guardar</button>
+    </div>
+  </div>
+
+  <!-- ══ MODAL NUEVA CITA ══ -->
+  <div id="modal-overlay" class="modal-overlay" onclick="cerrarModalCita()"></div>
+  <div id="modal-cita" class="modal-cita">
+
+    <div class="modal-header">
+      <h2 class="modal-titulo">Nueva cita</h2>
+      <button class="modal-cerrar" onclick="cerrarModalCita()">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Clienta con buscador -->
+      <div class="form-group">
+        <label class="form-label">Clienta *</label>
+        <input type="text" id="input-buscar-clienta" class="form-input"
+          placeholder="Escribe el nombre..." autocomplete="off"
+          oninput="buscarClientes(this.value)" />
+        <div id="lista-clientes-sugeridas" class="sugerencias-lista"></div>
+        <input type="hidden" id="clienta-id-seleccionada" />
+      </div>
+
+      <!-- Barbero -->
+      <div class="form-group">
+        <label class="form-label">Barbero *</label>
+        <select id="select-barbero" class="form-input">
+          <option value="">— Selecciona barbero —</option>
+        </select>
+      </div>
+
+      <!-- Servicio -->
+      <div class="form-group">
+        <label class="form-label">Servicio *</label>
+        <select id="select-servicio" class="form-input" onchange="autocompletarPrecio()">
+          <option value="">— Selecciona servicio —</option>
+        </select>
+      </div>
+
+      <!-- Fecha y hora -->
+      <div class="form-group">
+        <label class="form-label">Fecha y hora *</label>
+        <input type="datetime-local" id="input-fecha" class="form-input" />
+      </div>
+
+      <!-- Precio cobrado -->
+      <div class="form-group">
+        <label class="form-label">Precio cobrado</label>
+        <input type="number" id="input-precio" class="form-input" placeholder="0.00" step="0.01" />
+      </div>
+
+      <!-- Estatus -->
+      <div class="form-group">
+        <label class="form-label">Estatus</label>
+        <select id="select-estatus" class="form-input">
+          <option value="Pendiente">Pendiente</option>
+          <option value="Confirmada">Confirmada</option>
+          <option value="En proceso">En proceso</option>
+          <option value="Lista">Lista</option>
+          <option value="Cancelada">Cancelada</option>
+        </select>
+      </div>
+
+      <!-- Notas -->
+      <div class="form-group">
+        <label class="form-label">Notas</label>
+        <textarea id="input-notas" class="form-input form-textarea" placeholder="Notas opcionales..."></textarea>
+      </div>
+
+    </div>
+
+    <!-- Mini form nuevo cliente (oculto por defecto) -->
+    <div id="form-nueva-clienta" style="display:none; margin: 0 20px 16px; background:var(--gris); border-radius:14px; padding:16px;">
+      <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--negro)">Nuevo cliente</div>
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input type="text" id="nc-nombre" class="form-input" placeholder="Nombre completo" />
+      </div>
+      <div class="form-group" style="margin-top:10px">
+        <label class="form-label">Teléfono</label>
+        <input type="text" id="nc-telefono" class="form-input" placeholder="555-0000" />
+      </div>
+      <div class="form-group" style="margin-top:10px">
+        <label class="form-label">Correo</label>
+        <input type="email" id="nc-correo" class="form-input" placeholder="correo@email.com" />
+      </div>
+      <div style="display:flex; gap:8px; margin-top:12px">
+        <button class="btn-cancelar" style="padding:10px" onclick="cerrarFormNuevaClienta()">Cancelar</button>
+        <button class="btn-guardar" style="padding:10px" onclick="guardarNuevaClienta()">Crear clienta</button>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancelar" onclick="cerrarModalCita()">Cancelar</button>
+      <button class="btn-guardar" onclick="guardarCita()">
+        <span id="btn-guardar-txt">Guardar cita</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ══ BOTTOM NAV (solo móvil) ══ -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="navigate('dashboard')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Inicio
+    </button>
+    <button class="nav-item" onclick="navigate('agenda')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Agenda
+    </button>
+    <button class="nav-item" onclick="navigate('clientes')">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clientes
+    </button>
+    <button class="nav-item" onclick="navigate('servicios')">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Servicios
+    </button>
+    <button class="nav-item" onclick="navigate('admin')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Admin
+    </button>
+  </nav>
+
+  <script>
+    /* ══════════════════════════════════
+       CONFIGURACIÓN AIRTABLE
+    ══════════════════════════════════ */
+    const AIRTABLE = {
+      token:  'patmLdStxp0quyOdi.4731a74a82706f9961e1e854990b66dca0c6c5d6b3be105b930322e35ba67ac5',
+      appId:  'appenDxC0pi7Yhmyt',
+      tables: {
+        clientes:       'tblML7MRueXx73e8D',
+        citas:          'tbljZEDRilsmZ8Scg',
+        servicios:      'tbllHBfCp8ElAL5F2',
+        barberos:      'tbl6AfTtVXFH4BPQv',
+        configuracion:  'tbluMdujdJCCcZ6id'
+      }
+    };
+
+    const BASE_URL = `https://api.airtable.com/v0/${AIRTABLE.appId}`;
+
+    const HEADERS = {
+      'Authorization': `Bearer ${AIRTABLE.token}`,
+      'Content-Type': 'application/json'
+    };
+
+    /* ── Leer registros de una tabla ── */
+    async function fetchAirtable(tabla, params = {}) {
+      const url = new URL(`${BASE_URL}/${AIRTABLE.tables[tabla]}`);
+
+      Object.entries(params).forEach(([k, v]) => {
+        if (Array.isArray(v)) {
+          v.forEach((item, i) => {
+            if (typeof item === 'object') {
+              Object.entries(item).forEach(([ik, iv]) => {
+                url.searchParams.append(`${k}[${i}][${ik}]`, iv);
+              });
+            } else {
+              url.searchParams.append(`${k}[${i}]`, item);
+            }
+          });
+        } else {
+          url.searchParams.append(k, v);
+        }
+      });
+
+      const res = await fetch(url, { headers: HEADERS });
+      if (!res.ok) throw new Error(`Error Airtable (${res.status}): ${await res.text()}`);
+      return res.json();
+    }
+
+    /* ── Crear un registro nuevo ── */
+    async function createRecord(tabla, fields) {
+      const res = await fetch(`${BASE_URL}/${AIRTABLE.tables[tabla]}`, {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ fields })
+      });
+      if (!res.ok) throw new Error(`Error Airtable (${res.status}): ${await res.text()}`);
+      return res.json();
+    }
+
+    /* ── Actualizar un registro existente ── */
+    async function updateRecord(tabla, recordId, fields) {
+      const res = await fetch(`${BASE_URL}/${AIRTABLE.tables[tabla]}/${recordId}`, {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify({ fields })
+      });
+      if (!res.ok) throw new Error(`Error Airtable (${res.status}): ${await res.text()}`);
+      return res.json();
+    }
+
+    /* ── Catálogos en memoria (se cargan una vez) ── */
+    const CACHE = { clientes: {}, barberos: {}, servicios: {} };
+
+    async function cargarCatalogos() {
+      const [c, e, s] = await Promise.all([
+        fetchAirtable('clientes'),
+        fetchAirtable('barberos'),
+        fetchAirtable('servicios')
+      ]);
+      c.records.forEach(r => CACHE.clientes[r.id]  = r.fields['Nombre'] || '—');
+      e.records.forEach(r => CACHE.barberos[r.id] = r.fields['Nombre'] || '—');
+      s.records.forEach(r => CACHE.servicios[r.id] = r.fields['Nombre'] || '—');
+      console.log('✅ Catálogos cargados correctamente');
+    }
+
+    /* ══════════════════════════════════
+       DASHBOARD
+    ══════════════════════════════════ */
+    let dashInterval = null;
+
+    function formatearFecha(date) {
+      return date.toLocaleDateString('es-MX', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+    }
+
+    function formatearHora(fechaISO) {
+      if (!fechaISO) return '—';
+      const d = new Date(fechaISO);
+      return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+
+    function slugEstatus(estatus) {
+      if (!estatus) return '';
+      return String(estatus).toLowerCase().replace(/ /g, '-');
+    }
+
+    function badgeEstatus(estatus) {
+      const slug = slugEstatus(estatus);
+      return `<span class="cita-badge badge-${slug}">${estatus}</span>`;
+    }
+
+    async function cargarDashboard() {
+      // Mostrar fecha
+      document.getElementById('dash-fecha').textContent = formatearFecha(new Date());
+
+      // Fecha de hoy en formato local YYYY-MM-DD
+      const hoy = new Date();
+      const fechaHoy = `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+
+      document.getElementById('dash-lista-citas').innerHTML = '<div class="dash-loading">Cargando citas...</div>';
+
+      try {
+        const data = await fetchAirtable('citas', {
+          sort: [{ field: 'Fecha y hora', direction: 'asc' }]
+        });
+
+        // Filtrar por fecha local del día actual
+        const citas = (data.records || []).filter(c => {
+          const fechaCita = c.fields['Fecha y hora'];
+          if (!fechaCita) return false;
+          const d = new Date(fechaCita);
+          const fechaLocal = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+          return fechaLocal === fechaHoy;
+        });
+
+        // ── Calcular métricas ──
+        let ingresos = 0;
+        let pendientes = 0;
+        const conteoBarberos = {};
+
+        citas.forEach(c => {
+          const f = c.fields;
+          const est = (Array.isArray(f['Estatus']) ? f['Estatus'][0] : f['Estatus']) || '';
+          if (est !== 'Cancelada') {
+            ingresos += parseFloat(f['Precio cobrado'] || 0);
+          }
+          if (est === 'Pendiente' || est === 'Confirmada') {
+            pendientes++;
+          }
+          const emp = Array.isArray(f['Empleadas']) ? f['Empleadas'][0] : null;
+          if (emp) conteoBarberos[emp] = (conteoBarberos[emp] || 0) + 1;
+        });
+
+        // Barbero más ocupada
+        let masOcupada = '—';
+        let maxCitas = 0;
+        for (const [empId, count] of Object.entries(conteoBarberos)) {
+          if (count > maxCitas) { maxCitas = count; masOcupada = CACHE.barberos[empId] || '—'; }
+        }
+
+        // ── Actualizar tarjetas ──
+        document.getElementById('dash-ingresos').textContent =
+          '$' + ingresos.toLocaleString('es-MX', { minimumFractionDigits: 0 });
+        document.getElementById('dash-total-citas').textContent = citas.length;
+        document.getElementById('dash-pendientes').textContent = pendientes;
+        document.getElementById('dash-barbero').textContent = masOcupada;
+
+        // ── Renderizar lista de citas ──
+        const contenedor = document.getElementById('dash-lista-citas');
+
+        if (citas.length === 0) {
+          contenedor.innerHTML = '<div class="dash-empty">No hay citas programadas para hoy</div>';
+          return;
+        }
+
+        const citasHTML = citas.map(c => {
+          const f = c.fields;
+          const clientaId  = Array.isArray(f['Clienta'])   ? f['Clienta'][0]   : null;
+          const barberoId = Array.isArray(f['Empleadas']) ? f['Empleadas'][0] : null;
+          const servicioId = Array.isArray(f['Servicio'])  ? f['Servicio'][0]  : null;
+
+          const clientaNombre  = CACHE.clientes[clientaId]   || '—';
+          const barberoNombre = CACHE.barberos[barberoId] || '—';
+          const servicioNombre = CACHE.servicios[servicioId] || '—';
+
+          const estatus = (Array.isArray(f['Estatus']) ? f['Estatus'][0] : f['Estatus']) || 'Pendiente';
+          const slug    = slugEstatus(estatus);
+
+          return `
+            <div class="cita-card estatus-${slug}">
+              <div class="cita-hora">${formatearHora(f['Fecha y hora'])}</div>
+              <div class="cita-info">
+                <div class="cita-clienta">${clientaNombre}</div>
+                <div class="cita-detalle">${servicioNombre} · ${barberoNombre}</div>
+              </div>
+              ${badgeEstatus(estatus)}
+            </div>`;
+        });
+
+        contenedor.innerHTML = citasHTML.join('');
+
+      } catch (e) {
+        document.getElementById('dash-lista-citas').innerHTML =
+          `<div class="dash-empty">Error al cargar citas: ${e.message}</div>`;
+        console.error(e);
+      }
+    }
+
+    // Auto-recarga cada 60 segundos
+    async function iniciarDashboard() {
+      await cargarCatalogos();
+      cargarDashboard();
+      if (dashInterval) clearInterval(dashInterval);
+      dashInterval = setInterval(async () => {
+        await cargarCatalogos();
+        cargarDashboard();
+      }, 60000);
+    }
+
+    /* ══════════════════════════════════
+       AGENDA
+    ══════════════════════════════════ */
+    let semanaOffset = 0;
+
+    function inicioSemana(offset = 0) {
+      const hoy = new Date();
+      const dia = hoy.getDay(); // 0=dom, 1=lun...
+      const lunes = new Date(hoy);
+      lunes.setDate(hoy.getDate() - (dia === 0 ? 6 : dia - 1) + offset * 7);
+      lunes.setHours(0, 0, 0, 0);
+      return lunes;
+    }
+
+    function fechaLocal(date) {
+      return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    }
+
+    function cambiarSemana(dir) {
+      semanaOffset += dir;
+      cargarAgenda();
+    }
+
+    async function cargarAgenda() {
+      const contenedor = document.getElementById('agenda-contenido');
+      contenedor.innerHTML = '<div class="dash-loading">Cargando agenda...</div>';
+
+      const lunes = inicioSemana(semanaOffset);
+      const domingo = new Date(lunes);
+      domingo.setDate(lunes.getDate() + 6);
+      domingo.setHours(23, 59, 59);
+
+      // Actualizar label de semana
+      const opcFecha = { day: 'numeric', month: 'short' };
+      document.getElementById('agenda-rango-semana').textContent =
+        `${lunes.toLocaleDateString('es-MX', opcFecha)} – ${domingo.toLocaleDateString('es-MX', opcFecha)}`;
+
+      try {
+        await cargarCatalogos();
+        const data = await fetchAirtable('citas', {
+          sort: [{ field: 'Fecha y hora', direction: 'asc' }]
+        });
+
+        // Filtrar citas de la semana
+        const citas = (data.records || []).filter(c => {
+          const f = c.fields['Fecha y hora'];
+          if (!f) return false;
+          const d = new Date(f);
+          return d >= lunes && d <= domingo;
+        });
+
+        // Agrupar por día
+        const dias = {};
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(lunes);
+          d.setDate(lunes.getDate() + i);
+          dias[fechaLocal(d)] = { fecha: new Date(d), citas: [] };
+        }
+        citas.forEach(c => {
+          const d = new Date(c.fields['Fecha y hora']);
+          const key = fechaLocal(d);
+          if (dias[key]) dias[key].citas.push(c);
+        });
+
+        // Renderizar
+        const hoyKey = fechaLocal(new Date());
+        const diasNombres = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+        const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+        let html = '';
+        for (const key of Object.keys(dias)) {
+          const { fecha, citas: citasDia } = dias[key];
+          const esHoy = key === hoyKey;
+          const nombreDia = diasNombres[fecha.getDay()];
+          const labelDia = `${nombreDia} ${fecha.getDate()} ${meses[fecha.getMonth()]}`;
+
+          html += `<div class="dia-bloque">
+            <div class="dia-titulo ${esHoy ? 'es-hoy' : ''}">${labelDia}${esHoy ? ' · hoy' : ''}</div>`;
+
+          if (citasDia.length === 0) {
+            html += `<div class="dia-sin-citas">Sin citas</div>`;
+          } else {
+            citasDia.forEach(c => {
+              const f = c.fields;
+              const clientaId  = Array.isArray(f['Clienta'])   ? f['Clienta'][0]   : null;
+              const barberoId = Array.isArray(f['Empleadas']) ? f['Empleadas'][0] : null;
+              const servicioId = Array.isArray(f['Servicio'])  ? f['Servicio'][0]  : null;
+              const clientaNombre  = CACHE.clientes[clientaId]   || '—';
+              const barberoNombre = CACHE.barberos[barberoId] || '—';
+              const servicioNombre = CACHE.servicios[servicioId] || '—';
+              const estatus = (Array.isArray(f['Estatus']) ? f['Estatus'][0] : f['Estatus']) || 'Pendiente';
+              const slug = slugEstatus(estatus);
+
+              html += `
+                <div class="agenda-cita-card estatus-${slug}">
+                  <div class="agenda-cita-hora">${formatearHora(f['Fecha y hora'])}</div>
+                  <div class="agenda-cita-info">
+                    <div class="agenda-cita-clienta">${clientaNombre}</div>
+                    <div class="agenda-cita-detalle">${servicioNombre} · ${barberoNombre}</div>
+                  </div>
+                  <div class="agenda-cita-acciones">
+                    <select class="estatus-select badge-${slug}"
+                      onchange="cambiarEstatus('${c.id}', this)">
+                      <option ${estatus==='Pendiente'  ? 'selected':''}>Pendiente</option>
+                      <option ${estatus==='Confirmada' ? 'selected':''}>Confirmada</option>
+                      <option ${estatus==='En proceso' ? 'selected':''}>En proceso</option>
+                      <option ${estatus==='Lista'      ? 'selected':''}>Lista</option>
+                      <option ${estatus==='Cancelada'  ? 'selected':''}>Cancelada</option>
+                    </select>
+                  </div>
+                </div>`;
+            });
+          }
+          html += `</div>`;
+        }
+
+        contenedor.innerHTML = html;
+
+      } catch (e) {
+        contenedor.innerHTML = `<div class="dash-empty">Error al cargar agenda: ${e.message}</div>`;
+        console.error(e);
+      }
+    }
+
+    async function cambiarEstatus(recordId, selectEl) {
+      const nuevoEstatus = selectEl.value;
+      const slug = slugEstatus(nuevoEstatus);
+
+      // Actualizar estilos inmediatamente
+      selectEl.className = `estatus-select badge-${slug}`;
+      const card = selectEl.closest('.agenda-cita-card');
+      card.className = `agenda-cita-card estatus-${slug}`;
+
+      try {
+        await updateRecord('citas', recordId, { 'Estatus': [nuevoEstatus] });
+      } catch (e) {
+        console.error('Error al actualizar estatus:', e.message);
+      }
+    }
+
+    /* ══════════════════════════════════
+       CLIENTAS
+    ══════════════════════════════════ */
+    let todasLasClientes = [];
+    let clientaPerfilActual = null;
+
+    async function cargarClientes() {
+      const contenedor = document.getElementById('lista-clientes-contenido');
+      contenedor.innerHTML = '<div class="dash-loading">Cargando clientes...</div>';
+      try {
+        await cargarCatalogos();
+        const data = await fetchAirtable('clientes', {
+          sort: [{ field: 'Nombre', direction: 'asc' }]
+        });
+        todasLasClientes = data.records || [];
+        renderizarListaClientes(todasLasClientes);
+      } catch(e) {
+        contenedor.innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`;
+      }
+    }
+
+    async function renderizarListaClientes(clientes) {
+      const contenedor = document.getElementById('lista-clientes-contenido');
+      if (clientes.length === 0) {
+        contenedor.innerHTML = '<div class="dash-empty">No se encontraron clientes</div>';
+        return;
+      }
+
+      const dataCitas = await fetchAirtable('citas', {
+        sort: [{ field: 'Fecha y hora', direction: 'desc' }]
+      });
+      const citas = dataCitas.records || [];
+
+      const ultimaCita = {};
+      citas.forEach(c => {
+        const clientaId = Array.isArray(c.fields['Clienta']) ? c.fields['Clienta'][0] : null;
+        if (clientaId && !ultimaCita[clientaId]) ultimaCita[clientaId] = c;
+      });
+
+      let html = '';
+      clientes.forEach(c => {
+        const nombre  = c.fields['Nombre'] || '—';
+        const inicial = nombre.charAt(0).toUpperCase();
+        const uc = ultimaCita[c.id];
+        let detalle = 'Sin visitas registradas';
+        if (uc) {
+          const servicioId = Array.isArray(uc.fields['Servicio']) ? uc.fields['Servicio'][0] : null;
+          const servNombre = CACHE.servicios[servicioId] || '—';
+          const fecha = new Date(uc.fields['Fecha y hora']);
+          detalle = `${servNombre} · ${fecha.toLocaleDateString('es-MX', { day:'numeric', month:'short', year:'numeric' })}`;
+        }
+        html += `
+          <div class="clienta-item" onclick="verPerfilClienta('${c.id}')">
+            <div class="clienta-avatar">${inicial}</div>
+            <div class="clienta-item-info">
+              <div class="clienta-item-nombre">${nombre}</div>
+              <div class="clienta-item-detalle">${detalle}</div>
+            </div>
+            <svg class="clienta-item-flecha" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>`;
+      });
+      contenedor.innerHTML = html;
+    }
+
+    function filtrarListaClientes(texto) {
+      const filtradas = todasLasClientes.filter(c =>
+        (c.fields['Nombre'] || '').toLowerCase().includes(texto.toLowerCase())
+      );
+      renderizarListaClientes(filtradas);
+    }
+
+    async function verPerfilClienta(clientaId) {
+      document.getElementById('vista-lista-clientes').style.display = 'none';
+      document.getElementById('vista-perfil-clienta').style.display = 'block';
+      document.getElementById('perfil-datos').innerHTML = '<div class="dash-loading">Cargando perfil...</div>';
+      document.getElementById('perfil-historial').innerHTML = '';
+
+      const clienta = todasLasClientes.find(c => c.id === clientaId);
+      clientaPerfilActual = clientaId;
+      if (!clienta) return;
+
+      const f = clienta.fields;
+      const nombre  = f['Nombre'] || '—';
+      const tel     = f['Teléfono'] || '—';
+      const correo  = f['Correo'] || '—';
+      const notas = f['Notas'] || '';
+
+      document.getElementById('perfil-datos').innerHTML = `
+        <div class="perfil-card">
+          <div class="perfil-nombre">${nombre}</div>
+          <div class="perfil-dato">📱 <strong>${tel}</strong></div>
+          <div class="perfil-dato">✉️ ${correo.replace('mailto:','')}</div>
+          ${notas ? `<div class="perfil-notas">📝 ${notas}</div>` : ''}
+        </div>`;
+
+      try {
+        const dataCitas = await fetchAirtable('citas', {
+          sort: [{ field: 'Fecha y hora', direction: 'desc' }]
+        });
+        const historial = (dataCitas.records || []).filter(c =>
+          Array.isArray(c.fields['Clienta']) && c.fields['Clienta'][0] === clientaId
+        );
+
+        const hist = document.getElementById('perfil-historial');
+        if (historial.length === 0) {
+          hist.innerHTML = '<div class="dash-empty">Sin historial de visitas</div>';
+          return;
+        }
+
+        let html = '';
+        historial.forEach(c => {
+          const cf = c.fields;
+          const servicioId = Array.isArray(cf['Servicio'])  ? cf['Servicio'][0]  : null;
+          const barberoId = Array.isArray(cf['Empleadas']) ? cf['Empleadas'][0] : null;
+          const servNombre = CACHE.servicios[servicioId] || '—';
+          const empNombre  = CACHE.barberos[barberoId] || '—';
+          const estatus    = (Array.isArray(cf['Estatus']) ? cf['Estatus'][0] : cf['Estatus']) || '—';
+          const precio     = cf['Precio cobrado'] ? `$${cf['Precio cobrado']}` : '—';
+          const fecha      = cf['Fecha y hora'] ? new Date(cf['Fecha y hora']) : null;
+          const fechaStr   = fecha ? fecha.toLocaleDateString('es-MX', { day:'numeric', month:'short' }) : '—';
+          const slug       = slugEstatus(estatus);
+
+          html += `
+            <div class="historial-item">
+              <div class="historial-fecha">${fechaStr}</div>
+              <div class="historial-info">
+                <div class="historial-servicio">${servNombre}</div>
+                <div class="historial-detalle">${empNombre} · <span class="cita-badge badge-${slug}">${estatus}</span></div>
+              </div>
+              <div class="historial-precio">${precio}</div>
+            </div>`;
+        });
+        hist.innerHTML = html;
+      } catch(e) {
+        document.getElementById('perfil-historial').innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`;
+      }
+    }
+
+    function volverALista() {
+      document.getElementById('vista-perfil-clienta').style.display = 'none';
+      document.getElementById('vista-lista-clientes').style.display = 'block';
+    }
+
+    function abrirModalCitaConClienta() {
+      const clienta = todasLasClientes.find(c => c.id === clientaPerfilActual);
+      abrirModalCita();
+      if (clienta) {
+        setTimeout(() => {
+          document.getElementById('input-buscar-clienta').value = clienta.fields['Nombre'] || '';
+          document.getElementById('clienta-id-seleccionada').value = clientaPerfilActual;
+        }, 100);
+      }
+    }
+
+    /* ══════════════════════════════════
+       MODAL NUEVA CITA
+    ══════════════════════════════════ */
+    // Cache de servicios con precio para autocompletar
+    const SERVICIOS_DETALLE = {};
+
+    function abrirModalCita() {
+      // Llenar selects con datos del caché
+      const selEmp = document.getElementById('select-barbero');
+      const selServ = document.getElementById('select-servicio');
+      selEmp.innerHTML  = '<option value="">— Selecciona barbero —</option>';
+      selServ.innerHTML = '<option value="">— Selecciona servicio —</option>';
+
+      Object.entries(CACHE.barberos).forEach(([id, nombre]) => {
+        selEmp.innerHTML += `<option value="${id}">${nombre}</option>`;
+      });
+
+      // Cargar servicios con precio
+      fetchAirtable('servicios', { filterByFormula: '{Activo}=1' }).then(data => {
+        data.records.forEach(r => {
+          SERVICIOS_DETALLE[r.id] = { nombre: r.fields['Nombre'], precio: r.fields['Precio'] || 0 };
+          selServ.innerHTML += `<option value="${r.id}">${r.fields['Nombre']} — $${r.fields['Precio'] || 0}</option>`;
+        });
+      });
+
+      // Fecha por defecto: ahora
+      const ahora = new Date();
+      ahora.setMinutes(0, 0, 0);
+      document.getElementById('input-fecha').value = ahora.toISOString().slice(0,16);
+
+      // Limpiar campos
+      document.getElementById('input-buscar-clienta').value = '';
+      document.getElementById('clienta-id-seleccionada').value = '';
+      document.getElementById('lista-clientes-sugeridas').className = 'sugerencias-lista';
+      document.getElementById('input-precio').value = '';
+      document.getElementById('input-notas').value = '';
+      document.getElementById('select-estatus').value = 'Pendiente';
+
+      document.getElementById('modal-overlay').classList.add('visible');
+      document.getElementById('modal-cita').classList.add('visible');
+    }
+
+    function cerrarModalCita() {
+      document.getElementById('modal-overlay').classList.remove('visible');
+      document.getElementById('modal-cita').classList.remove('visible');
+    }
+
+    function buscarClientes(texto) {
+      const lista = document.getElementById('lista-clientes-sugeridas');
+      if (texto.length < 2) { lista.className = 'sugerencias-lista'; return; }
+
+      const resultados = Object.entries(CACHE.clientes)
+        .filter(([, nombre]) => nombre.toLowerCase().includes(texto.toLowerCase()))
+        .slice(0, 6);
+
+      let html = '';
+      resultados.forEach(([id, nombre]) => {
+        html += `<div class="sugerencia-item" onclick="seleccionarClienta('${id}','${nombre.replace(/'/g,"\\'")}')">
+          ${nombre}
+        </div>`;
+      });
+      html += `<div class="sugerencia-nueva" onclick="abrirFormNuevaClienta('${texto.replace(/'/g,"\\'")}')">+ Nuevo cliente "${texto}"</div>`;
+
+      lista.innerHTML = html;
+      lista.classList.add('visible');
+    }
+
+    function seleccionarClienta(id, nombre) {
+      document.getElementById('input-buscar-clienta').value = nombre;
+      document.getElementById('clienta-id-seleccionada').value = id;
+      document.getElementById('lista-clientes-sugeridas').className = 'sugerencias-lista';
+    }
+
+    function abrirFormNuevaClienta(nombreInicial) {
+      document.getElementById('lista-clientes-sugeridas').className = 'sugerencias-lista';
+      document.getElementById('nc-nombre').value   = nombreInicial || '';
+      document.getElementById('nc-telefono').value = '';
+      document.getElementById('nc-correo').value   = '';
+      document.getElementById('form-nueva-clienta').style.display = 'block';
+      document.getElementById('nc-nombre').focus();
+    }
+
+    function cerrarFormNuevaClienta() {
+      document.getElementById('form-nueva-clienta').style.display = 'none';
+    }
+
+    async function guardarNuevaClienta() {
+      const nombre   = document.getElementById('nc-nombre').value.trim();
+      const telefono = document.getElementById('nc-telefono').value.trim();
+      const correo   = document.getElementById('nc-correo').value.trim();
+      if (!nombre) { alert('El nombre es obligatorio'); return; }
+
+      try {
+        const r = await createRecord('clientes', {
+          'Nombre':   nombre,
+          'Teléfono': telefono,
+          'Correo':   correo
+        });
+
+        // Agregar al caché y a la lista local
+        CACHE.clientes[r.id] = nombre;
+        todasLasClientes.push(r);
+
+        // Seleccionar automáticamente en el form de cita
+        seleccionarClienta(r.id, nombre);
+        cerrarFormNuevaClienta();
+
+      } catch(e) {
+        alert('Error al crear clienta: ' + e.message);
+      }
+    }
+
+    function autocompletarPrecio() {
+      const servicioId = document.getElementById('select-servicio').value;
+      if (servicioId && SERVICIOS_DETALLE[servicioId]) {
+        document.getElementById('input-precio').value = SERVICIOS_DETALLE[servicioId].precio;
+      }
+    }
+
+    async function guardarCita() {
+      const clientaId  = document.getElementById('clienta-id-seleccionada').value;
+      const barberoId = document.getElementById('select-barbero').value;
+      const servicioId = document.getElementById('select-servicio').value;
+      const fecha      = document.getElementById('input-fecha').value;
+      const precio     = document.getElementById('input-precio').value;
+      const estatus    = document.getElementById('select-estatus').value;
+      const notas      = document.getElementById('input-notas').value;
+
+      if (!clientaId)  { alert('Selecciona una clienta'); return; }
+      if (!barberoId) { alert('Selecciona una barbero'); return; }
+      if (!servicioId) { alert('Selecciona un servicio'); return; }
+      if (!fecha)      { alert('Selecciona fecha y hora'); return; }
+
+      const btn = document.querySelector('.btn-guardar');
+      btn.disabled = true;
+      document.getElementById('btn-guardar-txt').textContent = 'Guardando...';
+
+      try {
+        await createRecord('citas', {
+          'Clienta':        [clientaId],
+          'Barberos':      [barberoId],
+          'Servicio':       [servicioId],
+          'Fecha y hora':   new Date(fecha).toISOString(),
+          'Estatus':        [estatus],
+          'Precio cobrado': precio ? parseFloat(precio) : 0,
+          'Notas':          notas
+        });
+
+        cerrarModalCita();
+        cargarAgenda();
+
+      } catch (e) {
+        alert('Error al guardar: ' + e.message);
+        console.error(e);
+      } finally {
+        btn.disabled = false;
+        document.getElementById('btn-guardar-txt').textContent = 'Guardar cita';
+      }
+    }
+
+    /* ══════════════════════════════════
+       SERVICIOS Y COMISIONES
+    ══════════════════════════════════ */
+    let mesOffset = 0;
+
+    /* ══════════════════════════════════
+       ADMINISTRACIÓN
+    ══════════════════════════════════ */
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = 'naildesk2026';
+    let adminSesion = false;
+    let mesOffsetReporte = 0;
+
+    function intentarLogin() {
+      const user = document.getElementById('login-usuario').value.trim();
+      const pass = document.getElementById('login-password').value;
+      if (user === ADMIN_USER && pass === ADMIN_PASS) {
+        adminSesion = true;
+        document.getElementById('admin-login').style.display = 'none';
+        document.getElementById('admin-panel').style.display = 'block';
+        document.getElementById('login-error').classList.remove('visible');
+        cargarAdminBarberos();
+      } else {
+        document.getElementById('login-error').classList.add('visible');
+        document.getElementById('login-password').value = '';
+      }
+    }
+
+    function cerrarSesion() {
+      adminSesion = false;
+      document.getElementById('admin-panel').style.display = 'none';
+      document.getElementById('admin-login').style.display = 'block';
+      document.getElementById('login-usuario').value = '';
+      document.getElementById('login-password').value = '';
+    }
+
+    function cambiarAdminTab(tab) {
+      document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.admin-seccion').forEach(s => s.classList.remove('active'));
+      document.querySelector(`[onclick="cambiarAdminTab('${tab}')"]`).classList.add('active');
+      document.getElementById(`admin-sec-${tab}`).classList.add('active');
+      if (tab === 'barberos')      cargarAdminBarberos();
+      if (tab === 'cat-servicios')  cargarAdminServicios();
+      if (tab === 'reporte')        iniciarReporte();
+      if (tab === 'configuracion')  cargarConfiguracion();
+    }
+
+    /* ── EMPLEADAS ── */
+    async function cargarAdminBarberos() {
+      const cont = document.getElementById('admin-lista-barberos');
+      cont.innerHTML = '<div class="dash-loading">Cargando...</div>';
+      try {
+        const data = await fetchAirtable('barberos', { sort: [{ field: 'Nombre', direction: 'asc' }] });
+        if (!data.records.length) { cont.innerHTML = '<div class="dash-empty">Sin barberos</div>'; return; }
+        let html = '';
+        data.records.forEach(r => {
+          const f = r.fields;
+          const activa = f['Activa'] !== false;
+          html += `
+            <div class="admin-item">
+              <div class="comision-avatar">${(f['Nombre']||'?').charAt(0)}</div>
+              <div class="admin-item-info">
+                <div class="admin-item-nombre">${f['Nombre']||'—'}</div>
+                <div class="admin-item-detalle">${f['Teléfono']||''} · Comisión: ${f['Porcentaje comisión']||0}%</div>
+              </div>
+              <div class="admin-item-acciones">
+                <button class="btn-editar" onclick="abrirModalBarbero('${r.id}')">Editar</button>
+                <button class="btn-toggle-activo ${activa?'activo':''}"
+                  onclick="toggleActivo('barberos','${r.id}',${activa},this,'Activa')">
+                  ${activa?'Activa':'Baja'}
+                </button>
+              </div>
+            </div>`;
+        });
+        cont.innerHTML = html;
+      } catch(e) { cont.innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`; }
+    }
+
+    async function toggleActivo(tabla, id, estadoActual, btn, campo) {
+      const nuevo = !estadoActual;
+      try {
+        await updateRecord(tabla, id, { [campo]: nuevo });
+        btn.textContent = nuevo ? 'Activa' : 'Baja';
+        btn.className = `btn-toggle-activo ${nuevo ? 'activo' : ''}`;
+        if (tabla === 'barberos') await cargarCatalogos();
+        if (tabla === 'servicios') await cargarCatalogos();
+      } catch(e) { alert('Error: ' + e.message); }
+    }
+
+    let empRecordEditar = null;
+    function abrirModalBarbero(recordId) {
+      empRecordEditar = recordId;
+      document.getElementById('emp-modal-titulo').textContent = recordId ? 'Editar barbero' : 'Nueva barbero';
+      document.getElementById('emp-record-id').value = recordId || '';
+      document.getElementById('emp-nombre').value = '';
+      document.getElementById('emp-telefono').value = '';
+      document.getElementById('emp-comision').value = '';
+
+      if (recordId) {
+        fetchAirtable('barberos').then(data => {
+          const r = data.records.find(r => r.id === recordId);
+          if (r) {
+            document.getElementById('emp-nombre').value    = r.fields['Nombre'] || '';
+            document.getElementById('emp-telefono').value  = r.fields['Teléfono'] || '';
+            document.getElementById('emp-comision').value  = r.fields['Porcentaje comisión'] || '';
+          }
+        });
+      }
+      document.getElementById('emp-modal-overlay').classList.add('visible');
+      document.getElementById('emp-modal').classList.add('visible');
+    }
+
+    function cerrarModalBarbero() {
+      document.getElementById('emp-modal-overlay').classList.remove('visible');
+      document.getElementById('emp-modal').classList.remove('visible');
+    }
+
+    async function guardarBarbero() {
+      const nombre   = document.getElementById('emp-nombre').value.trim();
+      const telefono = document.getElementById('emp-telefono').value.trim();
+      const comision = document.getElementById('emp-comision').value;
+      const id       = document.getElementById('emp-record-id').value;
+      if (!nombre) { alert('El nombre es obligatorio'); return; }
+
+      const fields = { 'Nombre': nombre, 'Teléfono': telefono, 'Porcentaje comisión': parseFloat(comision)||0, 'Activa': true };
+      try {
+        if (id) await updateRecord('barberos', id, fields);
+        else    await createRecord('barberos', fields);
+        cerrarModalBarbero();
+        await cargarCatalogos();
+        cargarAdminBarberos();
+      } catch(e) { alert('Error: ' + e.message); }
+    }
+
+    /* ── SERVICIOS ── */
+    async function cargarAdminServicios() {
+      const cont = document.getElementById('admin-lista-servicios');
+      cont.innerHTML = '<div class="dash-loading">Cargando...</div>';
+      try {
+        const data = await fetchAirtable('servicios', { sort: [{ field: 'Categoría', direction: 'asc' }] });
+        if (!data.records.length) { cont.innerHTML = '<div class="dash-empty">Sin servicios</div>'; return; }
+        let html = '';
+        data.records.forEach(r => {
+          const f = r.fields;
+          const activo = f['Activo'] !== false;
+          html += `
+            <div class="admin-item">
+              <div class="admin-item-info">
+                <div class="admin-item-nombre">${f['Nombre']||'—'}</div>
+                <div class="admin-item-detalle">${f['Categoría']||''} · ${f['Duración en minutos']||'—'} min · $${f['Precio']||0}</div>
+              </div>
+              <div class="admin-item-acciones">
+                <button class="btn-editar" onclick="abrirModalServicio('${r.id}')">Editar</button>
+                <button class="btn-toggle-activo ${activo?'activo':''}"
+                  onclick="toggleActivo('servicios','${r.id}',${activo},this,'Activo')">
+                  ${activo?'Activo':'Inactivo'}
+                </button>
+              </div>
+            </div>`;
+        });
+        cont.innerHTML = html;
+      } catch(e) { cont.innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`; }
+    }
+
+    let servRecordEditar = null;
+    function abrirModalServicio(recordId) {
+      servRecordEditar = recordId;
+      document.getElementById('serv-modal-titulo').textContent = recordId ? 'Editar servicio' : 'Nuevo servicio';
+      document.getElementById('serv-record-id').value = recordId || '';
+      document.getElementById('serv-nombre').value = '';
+      document.getElementById('serv-precio').value = '';
+      document.getElementById('serv-duracion').value = '';
+      document.getElementById('serv-categoria').value = 'Cortes';
+
+      if (recordId) {
+        fetchAirtable('servicios').then(data => {
+          const r = data.records.find(r => r.id === recordId);
+          if (r) {
+            document.getElementById('serv-nombre').value    = r.fields['Nombre'] || '';
+            document.getElementById('serv-precio').value    = r.fields['Precio'] || '';
+            document.getElementById('serv-duracion').value  = r.fields['Duración en minutos'] || '';
+            document.getElementById('serv-categoria').value = r.fields['Categoría'] || 'Cortes';
+          }
+        });
+      }
+      document.getElementById('serv-modal-overlay').classList.add('visible');
+      document.getElementById('serv-modal').classList.add('visible');
+    }
+
+    function cerrarModalServicio() {
+      document.getElementById('serv-modal-overlay').classList.remove('visible');
+      document.getElementById('serv-modal').classList.remove('visible');
+    }
+
+    async function guardarServicio() {
+      const nombre    = document.getElementById('serv-nombre').value.trim();
+      const precio    = document.getElementById('serv-precio').value;
+      const duracion  = document.getElementById('serv-duracion').value;
+      const categoria = document.getElementById('serv-categoria').value;
+      const id        = document.getElementById('serv-record-id').value;
+      if (!nombre) { alert('El nombre es obligatorio'); return; }
+
+      const fields = { 'Nombre': nombre, 'Precio': parseFloat(precio)||0, 'Duración en minutos': parseInt(duracion)||0, 'Categoría': categoria, 'Activo': true };
+      try {
+        if (id) await updateRecord('servicios', id, fields);
+        else    await createRecord('servicios', fields);
+        cerrarModalServicio();
+        await cargarCatalogos();
+        cargarAdminServicios();
+      } catch(e) { alert('Error: ' + e.message); }
+    }
+
+    /* ── REPORTE DEL MES ── */
+    function iniciarReporte() {
+      mesOffsetReporte = 0;
+      cargarReporte();
+    }
+
+    function cambiarMesReporte(dir) {
+      mesOffsetReporte += dir;
+      cargarReporte();
+    }
+
+    async function cargarReporte() {
+      const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      const hoy  = new Date();
+      const año  = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffsetReporte, 1).getFullYear();
+      const mes  = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffsetReporte, 1).getMonth();
+      const añoAnt = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffsetReporte - 1, 1).getFullYear();
+      const mesAnt  = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffsetReporte - 1, 1).getMonth();
+
+      document.getElementById('reporte-mes-label').textContent = `${meses[mes]} ${año}`;
+      const cont = document.getElementById('admin-reporte-contenido');
+      cont.innerHTML = '<div class="dash-loading">Calculando reporte...</div>';
+
+      try {
+        await cargarCatalogos();
+        const dataServ = await fetchAirtable('servicios');
+        const precioServ = {};
+        dataServ.records.forEach(r => { precioServ[r.id] = r.fields['Nombre'] || '—'; });
+
+        const allCitas = (await fetchAirtable('citas')).records || [];
+
+        const filtrarMes = (records, y, m) => records.filter(c => {
+          const f = c.fields['Fecha y hora'];
+          if (!f) return false;
+          const d = new Date(f);
+          const est = (Array.isArray(c.fields['Estatus']) ? c.fields['Estatus'][0] : c.fields['Estatus']) || '';
+          return d.getFullYear() === y && d.getMonth() === m && est !== 'Cancelada';
+        });
+
+        const citasMes = filtrarMes(allCitas, año, mes);
+        const citasAnt = filtrarMes(allCitas, añoAnt, mesAnt);
+
+        const totalMes = citasMes.reduce((s,c) => s + parseFloat(c.fields['Precio cobrado']||0), 0);
+        const totalAnt = citasAnt.reduce((s,c) => s + parseFloat(c.fields['Precio cobrado']||0), 0);
+        const variacion = totalAnt > 0 ? ((totalMes - totalAnt) / totalAnt * 100).toFixed(0) : null;
+        const ticket = citasMes.length > 0 ? (totalMes / citasMes.length).toFixed(0) : 0;
+
+        // Servicios más vendidos
+        const conteoServ = {};
+        const ingresoServ = {};
+        citasMes.forEach(c => {
+          const sId = Array.isArray(c.fields['Servicio']) ? c.fields['Servicio'][0] : null;
+          if (!sId) return;
+          conteoServ[sId]  = (conteoServ[sId]  || 0) + 1;
+          ingresoServ[sId] = (ingresoServ[sId] || 0) + parseFloat(c.fields['Precio cobrado']||0);
+        });
+        const topServ = Object.entries(conteoServ).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+        // Ingresos por día
+        const ingresosDia = {};
+        const diasEnMes = new Date(año, mes+1, 0).getDate();
+        for (let d=1; d<=diasEnMes; d++) ingresosDia[d] = 0;
+        citasMes.forEach(c => {
+          const d = new Date(c.fields['Fecha y hora']).getDate();
+          ingresosDia[d] = (ingresosDia[d]||0) + parseFloat(c.fields['Precio cobrado']||0);
+        });
+        const maxDia = Math.max(...Object.values(ingresosDia), 1);
+
+        const varHTML = variacion !== null
+          ? `<span style="color:${variacion>=0?'#4CAF50':'#E53935'};font-size:13px;font-weight:600">
+              ${variacion>=0?'▲':'▼'} ${Math.abs(variacion)}% vs ${meses[mesAnt]}
+             </span>`
+          : '';
+
+        let html = `
+          <!-- Resumen general -->
+          <div class="dash-cards" style="margin-bottom:24px">
+            <div class="dash-card">
+              <div class="dash-card-label">Ingresos del mes</div>
+              <div class="dash-card-value">$${totalMes.toLocaleString('es-MX')}</div>
+              <div style="margin-top:4px">${varHTML}</div>
+            </div>
+            <div class="dash-card">
+              <div class="dash-card-label">Citas realizadas</div>
+              <div class="dash-card-value">${citasMes.length}</div>
+            </div>
+            <div class="dash-card">
+              <div class="dash-card-label">Ticket promedio</div>
+              <div class="dash-card-value">$${parseInt(ticket).toLocaleString('es-MX')}</div>
+            </div>
+            <div class="dash-card dash-card-rosa">
+              <div class="dash-card-label">Mes anterior</div>
+              <div class="dash-card-value">$${totalAnt.toLocaleString('es-MX')}</div>
+            </div>
+          </div>
+
+          <!-- Servicios top -->
+          <div class="dash-section-title">Servicios más vendidos</div>`;
+
+        if (topServ.length === 0) {
+          html += '<div class="dash-empty" style="margin-bottom:24px">Sin datos</div>';
+        } else {
+          topServ.forEach(([sId, count], i) => {
+            const nombre = CACHE.servicios[sId] || precioServ[sId] || '—';
+            const ingreso = ingresoServ[sId] || 0;
+            const barra = Math.round((count / topServ[0][1]) * 100);
+            html += `
+              <div class="comision-card" style="margin-bottom:8px">
+                <div class="comision-avatar" style="background:#f0f0f0;color:#888;font-size:14px;font-weight:700">${i+1}</div>
+                <div class="comision-info">
+                  <div class="comision-nombre">${nombre}</div>
+                  <div class="comision-barra-wrap"><div class="comision-barra" style="width:${barra}%"></div></div>
+                  <div class="comision-citas" style="margin-top:4px">${count} ${count!==1?'veces':'vez'}</div>
+                </div>
+                <div class="comision-numeros">
+                  <div class="comision-total">$${ingreso.toLocaleString('es-MX')}</div>
+                </div>
+              </div>`;
+          });
+        }
+
+        // Gráfica de barras por día
+        html += '<div class="dash-section-title" style="margin-top:24px">Ingresos por día</div>';
+        html += '<div style="background:var(--blanco);border-radius:16px;padding:16px;display:flex;align-items:flex-end;gap:3px;height:100px;overflow:hidden">';
+        for (let d=1; d<=diasEnMes; d++) {
+          const h = Math.max(Math.round((ingresosDia[d]/maxDia)*80), ingresosDia[d]>0?4:0);
+          const esHoy = new Date().getDate()===d && año===hoy.getFullYear() && mes===hoy.getMonth();
+          html += `<div title="Día ${d}: $${ingresosDia[d]}"
+            style="flex:1;height:${h}px;background:${esHoy?'var(--rosa)':'var(--rosa-light)'};border-radius:3px 3px 0 0;min-width:4px"></div>`;
+        }
+        html += '</div>';
+
+        cont.innerHTML = html;
+      } catch(e) {
+        cont.innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`;
+        console.error(e);
+      }
+    }
+
+    function iniciarServicios() {
+      mesOffset = 0;
+      cargarServicios();
+    }
+
+    function cambiarMes(dir) {
+      mesOffset += dir;
+      cargarServicios();
+    }
+
+    async function cargarServicios() {
+      const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      const hoy = new Date();
+      const año  = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffset, 1).getFullYear();
+      const mes  = new Date(hoy.getFullYear(), hoy.getMonth() + mesOffset, 1).getMonth();
+
+      document.getElementById('servicios-mes-label').textContent = `${meses[mes]} ${año}`;
+      document.getElementById('servicios-comisiones').innerHTML = '<div class="dash-loading">Cargando...</div>';
+      document.getElementById('servicios-catalogo').innerHTML   = '<div class="dash-loading">Cargando...</div>';
+
+      try {
+        await cargarCatalogos();
+
+        // ── Comisiones del mes ──
+        const primerDia = new Date(año, mes, 1).toISOString();
+        const ultimoDia = new Date(año, mes + 1, 0, 23, 59, 59).toISOString();
+
+        const dataCitas = await fetchAirtable('citas', {
+          sort: [{ field: 'Fecha y hora', direction: 'desc' }]
+        });
+
+        const citasMes = (dataCitas.records || []).filter(c => {
+          const f = c.fields['Fecha y hora'];
+          if (!f) return false;
+          const d = new Date(f);
+          return d >= new Date(primerDia) && d <= new Date(ultimoDia);
+        });
+
+        // Cargar % de comisión de cada barbero
+        const dataBarberos = await fetchAirtable('barberos');
+        const comisionPct = {};
+        dataBarberos.records.forEach(r => {
+          comisionPct[r.id] = r.fields['Porcentaje comisión'] || 0;
+        });
+
+        // Agrupar por barbero
+        const resumen = {};
+        citasMes.forEach(c => {
+          const cf = c.fields;
+          const est = (Array.isArray(cf['Estatus']) ? cf['Estatus'][0] : cf['Estatus']) || '';
+          if (est === 'Cancelada') return;
+          const empId = Array.isArray(cf['Empleadas']) ? cf['Empleadas'][0] : null;
+          if (!empId) return;
+          if (!resumen[empId]) resumen[empId] = { citas: 0, total: 0 };
+          resumen[empId].citas++;
+          resumen[empId].total += parseFloat(cf['Precio cobrado'] || 0);
+        });
+
+        // Calcular máximo para barra de progreso
+        const maxTotal = Math.max(...Object.values(resumen).map(r => r.total), 1);
+
+        const contenedorComisiones = document.getElementById('servicios-comisiones');
+        if (Object.keys(resumen).length === 0) {
+          contenedorComisiones.innerHTML = '<div class="dash-empty">Sin citas en este mes</div>';
+        } else {
+          let html = '';
+          // Ordenar por total desc
+          const ordenado = Object.entries(resumen).sort((a, b) => b[1].total - a[1].total);
+          ordenado.forEach(([empId, datos]) => {
+            const nombre  = CACHE.barberos[empId] || '—';
+            const inicial = nombre.charAt(0).toUpperCase();
+            const pct     = comisionPct[empId] || 0;
+            const pago    = (datos.total * pct / 100).toFixed(0);
+            const barra   = Math.round((datos.total / maxTotal) * 100);
+            html += `
+              <div class="comision-card">
+                <div class="comision-avatar">${inicial}</div>
+                <div class="comision-info">
+                  <div class="comision-nombre">${nombre}</div>
+                  <div class="comision-barra-wrap">
+                    <div class="comision-barra" style="width:${barra}%"></div>
+                  </div>
+                  <div class="comision-citas" style="margin-top:4px">${datos.citas} cita${datos.citas !== 1 ? 's' : ''}</div>
+                </div>
+                <div class="comision-numeros">
+                  <div class="comision-total">$${datos.total.toLocaleString('es-MX')}</div>
+                  <div class="comision-pago">Comisión: $${parseInt(pago).toLocaleString('es-MX')}</div>
+                </div>
+              </div>`;
+          });
+          contenedorComisiones.innerHTML = html;
+        }
+
+        // ── Catálogo de servicios ──
+        const dataServicios = await fetchAirtable('servicios', {
+          sort: [{ field: 'Categoría', direction: 'asc' }]
+        });
+
+        const porCategoria = {};
+        dataServicios.records.forEach(r => {
+          const sf = r.fields;
+          if (sf['Activo'] === false) return;
+          const cat = sf['Categoría'] || 'Sin categoría';
+          if (!porCategoria[cat]) porCategoria[cat] = [];
+          porCategoria[cat].push(sf);
+        });
+
+        const contenedorCatalogo = document.getElementById('servicios-catalogo');
+        if (Object.keys(porCategoria).length === 0) {
+          contenedorCatalogo.innerHTML = '<div class="dash-empty">Sin servicios registrados</div>';
+        } else {
+          let html = '';
+          Object.entries(porCategoria).forEach(([cat, servicios]) => {
+            html += `<div class="categoria-titulo">${cat}</div>`;
+            servicios.forEach(s => {
+              const dur = s['Duración en minutos'] ? `${s['Duración en minutos']} min` : '';
+              html += `
+                <div class="servicio-item">
+                  <div>
+                    <div class="servicio-nombre">${s['Nombre'] || '—'}</div>
+                    ${dur ? `<div class="servicio-duracion">${dur}</div>` : ''}
+                  </div>
+                  <div class="servicio-precio">$${s['Precio'] || 0}</div>
+                </div>`;
+            });
+          });
+          contenedorCatalogo.innerHTML = html;
+        }
+
+      } catch(e) {
+        document.getElementById('servicios-comisiones').innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`;
+        console.error(e);
+      }
+    }
+
+    /* ══════════════════════════════════
+       CONFIGURACIÓN DEL NEGOCIO
+    ══════════════════════════════════ */
+    const CLAVES_LABELS = {
+      horario:              'Horario de atención',
+      direccion:            'Dirección',
+      telefono:             'Teléfono',
+      instagram:            'Instagram',
+      politica_cancelacion: 'Política de cancelación',
+      promocion_activa:     'Promoción activa'
+    };
+
+    async function cargarConfiguracion() {
+      const cont = document.getElementById('admin-lista-config');
+      cont.innerHTML = '<div class="dash-loading">Cargando...</div>';
+      try {
+        const data = await fetchAirtable('configuracion', {
+          filterByFormula: '{Activo}=1',
+          sort: [{ field: 'Clave', direction: 'asc' }]
+        });
+        if (!data.records.length) { cont.innerHTML = '<div class="dash-empty">Sin registros</div>'; return; }
+        let html = '';
+        data.records.forEach(r => {
+          const clave = r.fields['Clave'] || '';
+          const valor = r.fields['Valor'] || '';
+          const label = CLAVES_LABELS[clave] || clave;
+          html += `
+            <div class="admin-item" style="flex-direction:column;align-items:flex-start;gap:8px">
+              <div style="font-size:12px;font-weight:600;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.5px">${label}</div>
+              <textarea id="cfg-${r.id}" rows="2"
+                style="width:100%;font-family:'Poppins',sans-serif;font-size:14px;border:1.5px solid var(--gris-medio);border-radius:10px;padding:8px 12px;resize:vertical;outline:none"
+              >${valor}</textarea>
+              <button class="btn-admin-nuevo" style="align-self:flex-end" onclick="guardarConfigItem('${r.id}','cfg-${r.id}',this)">Guardar</button>
+            </div>`;
+        });
+        cont.innerHTML = html;
+      } catch(e) {
+        cont.innerHTML = `<div class="dash-empty">Error: ${e.message}</div>`;
+      }
+    }
+
+    async function guardarConfigItem(recordId, textareaId, btn) {
+      const valor = document.getElementById(textareaId).value.trim();
+      const originalText = btn.textContent;
+      btn.textContent = 'Guardando...';
+      btn.disabled = true;
+      try {
+        await updateRecord('configuracion', recordId, { 'Valor': valor });
+        btn.textContent = '✓ Guardado';
+        setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
+      } catch(e) {
+        btn.textContent = 'Error';
+        setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000);
+      }
+    }
+
+    /* ══════════════════════════════════
+       NAVEGACIÓN
+    ══════════════════════════════════ */
+    function navigate(screen) {
+      // Ocultar todas las pantallas
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      // Quitar active de todos los nav items
+      document.querySelectorAll('.nav-item, .sidebar-item').forEach(b => b.classList.remove('active'));
+
+      // Mostrar pantalla seleccionada
+      document.getElementById('screen-' + screen).classList.add('active');
+
+      // Marcar botones activos (bottom nav y sidebar)
+      document.querySelectorAll(`[onclick="navigate('${screen}')"]`).forEach(b => b.classList.add('active'));
+
+      // Cargar datos según pantalla
+      if (screen === 'dashboard') iniciarDashboard();
+      if (screen === 'agenda') cargarAgenda();
+      if (screen === 'clientes') cargarClientes();
+      if (screen === 'servicios') iniciarServicios();
+      if (screen === 'admin' && adminSesion) cargarAdminBarberos();
+    }
+
+    // Cargar dashboard al inicio
+    iniciarDashboard();
+  </script>
+
+</body>
+</html>
